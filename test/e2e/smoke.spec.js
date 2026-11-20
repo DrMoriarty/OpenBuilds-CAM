@@ -172,11 +172,15 @@ test('simulation runs the gcode to completion without page or console errors', a
   // minutes of machine time (thousands of tiny segments), so scale the speed
   // multiplier to whatever makes the whole run fit in a few seconds of wall
   // time — the ticker reads `timefactor` every frame, any value works.
+  // Aim at ~2s of machine time: headless Chromium renders with SwiftShader
+  // (software GL), so the three.js render loop + TweenLite ticker crawl at a
+  // few fps and a modest multiplier would still need ~50s of wall time.
+  test.setTimeout(120 * 1000);
   const startState = await page.evaluate(() => {
     var totalSecs = 0;
     window.simBuildMoves();
     for (var i = 0; i < window.simMoves.length; i++) totalSecs += window.simMoves[i].secs;
-    window.timefactor = Math.max(1, Math.ceil(totalSecs / 8));
+    window.timefactor = Math.max(1, Math.ceil(totalSecs / 2));
     window.sim();
     return {
       segs: window.simMoves.length,
@@ -190,7 +194,7 @@ test('simulation runs the gcode to completion without page or console errors', a
   // the ticker consumes segments and calls simstop() on its own at the end
   // — no fragile per-segment timing assertions, just "it got there"
   await expect
-    .poll(() => page.evaluate(() => window.simstopped && window.simSegIdx >= window.simMoves.length), { timeout: 40000 })
+    .poll(() => page.evaluate(() => window.simstopped && window.simSegIdx >= window.simMoves.length), { timeout: 90000 })
     .toBe(true);
 
   const endPos = await page.evaluate(() => ({ x: window.cone.position.x, y: window.cone.position.y, z: window.cone.position.z }));
