@@ -30,7 +30,7 @@ const G0_G1_DEFAULTS = {
 };
 
 function silentConsole() {
-	return { log() {}, warn() {}, error() {}, group() {}, groupEnd() {} };
+	return { log() {}, warn() {}, error() {}, group() {}, groupEnd() {}, time() {}, timeEnd() {}, timeLog() {} };
 }
 
 /**

@@ -284,6 +284,16 @@ function generateGcode(index, toolpathGrp, cutSpeed, plungeSpeed, spindleRpm, la
   var isSeekrateSpecifiedAlready = false;
   var lastxyz = false;
 
+  // CNC: Pocket "stay down" linking (camLinkLoops == "Yes"): successive pocket
+  // rings are cut inside-out on the same pass, and the strip between two
+  // neighbouring rings is only a stepover wide (< tool diameter) and has
+  // already been cleared by the previous ring. So instead of retracting to the
+  // clearance height and re-plunging for every ring, the head moves across at
+  // working feed on the current depth. The retract is kept before the first
+  // ring, after the last ring of the operation, and between operations.
+  var pocketLinkLoops = toolpathsInScene[j].userData.camOperation == "CNC: Pocket" &&
+    toolpathsInScene[j].userData.camLinkLoops == "Yes";
+
   //todo: settings applet
   var g0 = $("#g0command").val();
   var g1 = $("#g1command").val();
@@ -444,7 +454,35 @@ function generateGcode(index, toolpathGrp, cutSpeed, plungeSpeed, spindleRpm, la
               }
             }
 
-            if (lastxyz.x == xpos.toFixed(4) && lastxyz.y == ypos.toFixed(4)) {
+            var linkedToRing = false;
+            if (pocketLinkLoops && lastxyz && !isAtClearanceHeight &&
+                (lastxyz.x != xpos.toFixed(4) || lastxyz.y != ypos.toFixed(4))) {
+              // Linked transition to this ring (only CNC: Pocket with
+              // "Link Loops" enabled): the stepover strip to cross was already
+              // cleared by the previous ring, so stay down. If this ring is cut
+              // at a different depth than where the head stands, first move Z
+              // at plunge feed - the vertical move happens in the previous
+              // ring's end column, which is already cut open to its full depth.
+              // Then link across at cut feed on this ring's working depth; the
+              // ring's cutting points below continue from there with no
+              // clearance hop and no fresh plunge.
+              if (lastxyz.z != zpos.toFixed(4)) {
+                g += g1 + " F" + plungeSpeed + " Z" + zpos.toFixed(4) + "; Move to link depth\n";
+              }
+              g += g1 + " F" + cutSpeed;
+              g += " X" + xpos.toFixed(4) + " Y" + ypos.toFixed(4) + " Z" + zpos.toFixed(4);
+              if (localStorage.getItem("hasSpindle") == 'true') {
+                if (toolpathsInScene[index].userData.camOperation.indexOf('CNC') == 0 || toolpathsInScene[index].userData.camOperation.indexOf('Drill') == 0) {
+                  g += " " + s + spindleRpm + "\n";
+                } else {
+                  g += " " + s + laserPwr + "\n";
+                }
+              } else {
+                g += " " + s + laserPwr + "\n";
+              }
+              isAtClearanceHeight = false;
+              linkedToRing = true;
+            } else if (lastxyz.x == xpos.toFixed(4) && lastxyz.y == ypos.toFixed(4)) {
               // console.log("No need to plunge, can stay at z " + lastxyz.z)
             } else {
               // move to clearance height, at first points XY pos
@@ -501,8 +539,10 @@ function generateGcode(index, toolpathGrp, cutSpeed, plungeSpeed, spindleRpm, la
 
 
             // then G1 plunge into material if not a pen
+            // (skipped when the ring was reached via a stay-down link move:
+            // the head is already at the ring's working depth)
 
-            if (!toolpathsInScene[j].userData.camOperation.indexOf('Pen') == 0) {
+            if (!linkedToRing && !toolpathsInScene[j].userData.camOperation.indexOf('Pen') == 0) {
               if (!rampplunge) {
                 // console.log("Direct Plunge")
                 g += g1 + " F" + plungeSpeed + " Z" + zpos.toFixed(4) + "; Direct Plunge\n "; // Plunge!!!!
