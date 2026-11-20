@@ -803,8 +803,6 @@ function setupJob(i) {
     $('#tplasmapierceheight' + i).val(lastused.camPlasmaPierceHeight);
     $('#tplasmapiercedelay' + i).val(lastused.camPlasmaPierceDelay);
     $('#tplasmaleadin' + i).val(lastused.camPlasmaLeadinDist);
-    $('#tstartHeight' + i).val(lastused.camZStart);
-    $('#tPasses' + i).val(lastused.camPasses);
     $('#tplasmaihs' + i).val(lastused.camPlasmaIHS);
     // $('#tunion' + i).val(lastused.camUnion);
     $('#tdirection' + i).val(lastused.camDirection);
