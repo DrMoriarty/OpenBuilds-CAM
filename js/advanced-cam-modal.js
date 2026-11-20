@@ -163,6 +163,8 @@ function initAdvancedCAM() {
     } else if (id.indexOf('tRampPlunge') == 0) {
       $('#svgOpName').text(newval);
       updateCamUserData(objectseq);
+    } else if (id.indexOf('tlinkloops') == 0) {
+      updateCamUserData(objectseq);
     } else if (id.indexOf('advanced') == 0) {
       // $('#svgUnion').text(newval);
       updateCamUserData(objectseq);
@@ -239,6 +241,7 @@ function updateCamUserData(i) {
   toolpathsInScene[i].userData.camTabWidth = $('#tabWidth' + i).val();
   toolpathsInScene[i].userData.camTabSpace = $('#tabSpace' + i).val();
   toolpathsInScene[i].userData.tRampPlunge = $('#tRampPlunge' + i).val();
+  toolpathsInScene[i].userData.camLinkLoops = $('#tlinkloops' + i).val();
   toolpathsInScene[i].userData.plotterType = $('#tplottertype' + i).val();
   toolpathsInScene[i].userData.camPenUp = $('#tpenup' + i).val();
   toolpathsInScene[i].userData.camPenDown = $('#tpendown' + i).val();
@@ -639,6 +642,21 @@ function setupJob(i) {
           </div>
         </td>
       </tr>
+      <tr class="inputcnc inputpocket">
+        <td>
+          Link Loops: stay down<br>
+          <div class="text-small">Don't retract between pocket rings - link them at cut feed over the already-cleared stepover strip</div>
+        </td>
+        <td>
+          <div class="input-addon">
+            <span class="input-addon-label-left active-border"><i class="fas fa-link fa-fw"></i></span>
+            <select class="cam-form-field cam-form-field-right active-border" id="tlinkloops` + i + `" objectseq="` + i + `" style="width: 280px; border-left: solid 1px #ccc; padding: 0px; padding-left: 10px;">
+              <option selected>No</option>
+              <option>Yes</option>
+            </select>
+          </div>
+        </td>
+      </tr>
       <tr class="inputcnc inputpocket ">
         <td>Cut Depth: Start</td>
         <td>
@@ -759,6 +777,7 @@ function setupJob(i) {
     } else {
       $('#tRampPlunge' + i).val("No").prop('selected', true);
     }
+    $('#tlinkloops' + i).val(toolpathsInScene[i].userData.camLinkLoops || "No").prop('selected', true);
     $('#tplasmaihs' + i).val(toolpathsInScene[i].userData.camPlasmaIHS).prop('selected', true);
     $('#tunion' + i).val(toolpathsInScene[i].userData.camUnion).prop('selected', true);
     $('#tdirection' + i).val(toolpathsInScene[i].userData.camDirection).prop('selected', true);
