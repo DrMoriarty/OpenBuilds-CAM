@@ -13,3 +13,5 @@ playwright-report/
 .drcode/stats.json
 .drcode/pending_notifications.json
 .drcode/goals/*.state.json
+.drcode/mcp-servers.json
+.drcode/code_index.json
